@@ -1,0 +1,12 @@
+@import 'tailwindcss';
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  font-family: 'Segoe UI', Roboto, sans-serif;
+  color: #eceff7;
+  background:
+    radial-gradient(800px 500px at 0% -10%, rgb(139 92 246 / 0.3), transparent 60%),
+    radial-gradient(800px 500px at 100% 0%, rgb(34 211 238 / 0.18), transparent 60%),
+    #05060a;
+}

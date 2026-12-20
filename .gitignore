@@ -1,0 +1,31 @@
+# Plan y videos del curso: solo en local
+/SPEC.md
+/videos/
+
+# Java
+target/
+*.class
+
+# Node y Angular
+node_modules/
+dist/
+.angular/
+
+# Configuración personal: editor y asistentes
+.idea/
+.vscode/
+*.iml
+.claude/
+
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+*.p12
+*.jks
+
+# Registros
+*.log

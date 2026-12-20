@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: insureflow
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3307}/insureflow
+    username: ${MYSQL_USER:insureflow}
+    password: ${MYSQL_PASSWORD:insureflow_dev}
+    hikari:
+      connection-timeout: 2000 # de fábrica son 30 s: con MySQL apagado, cada petición esperaría medio minuto
+      validation-timeout: 1000
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6380}
+      timeout: 500ms
+      connect-timeout: 500ms
+  flyway:
+    # Los datos de demostración (dos aseguradoras y la Empresa ABC) solo entran donde se piden: nunca en producción
+    locations: ${FLYWAY_LOCATIONS:classpath:db/migration,classpath:db/demo}
+
+server:
+  port: ${PORT:8095}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      # Qué pieza falla, sí; el detalle, no: esta ruta es pública y el detalle enseña versiones y direcciones
+      show-components: always
+      show-details: never
+      probes:
+        enabled: true

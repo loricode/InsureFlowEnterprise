@@ -1,0 +1,87 @@
+# Desarrollo diario:   docker compose up -d            -> solo la infraestructura
+# Aplicación completa: docker compose --profile full up -d --build
+name: insureflow
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: insureflow
+      MYSQL_USER: insureflow
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-insureflow_dev}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-insureflow_root_dev}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    ports:
+      - "127.0.0.1:3307:3306" # 3307 en tu equipo: no choca con un MySQL que ya tengas
+    volumes:
+      - mysqldata:/var/lib/mysql
+    healthcheck:
+      # Por TCP: durante la preparación inicial MySQL ya responde por el socket, pero todavía no está listo
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u insureflow -p$$MYSQL_PASSWORD --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:8.4
+    ports:
+      - "127.0.0.1:6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # El registro de la base de datos, sin Java:  docker compose run --rm flyway [info | validate | migrate]
+  flyway:
+    profiles: [tools]
+    image: flyway/flyway:12.11.0
+    command: info
+    environment:
+      FLYWAY_URL: jdbc:mysql://mysql:3306/insureflow?allowPublicKeyRetrieval=true
+      FLYWAY_USER: insureflow
+      FLYWAY_PASSWORD: ${MYSQL_PASSWORD:-insureflow_dev}
+      FLYWAY_LOCATIONS: filesystem:/database/migration,filesystem:/database/demo
+    volumes:
+      - ./database:/database:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  api:
+    profiles: [full]
+    build:
+      context: ./backend
+      additional_contexts:
+        database: ./database
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-insureflow_dev}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    ports:
+      - "127.0.0.1:8095:8095"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8095/actuator/health/readiness"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  web:
+    profiles: [full]
+    build: ./frontend
+    ports:
+      - "127.0.0.1:8096:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  mysqldata:

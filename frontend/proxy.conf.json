@@ -1,0 +1,4 @@
+{
+  "/api": { "target": "http://localhost:8095" },
+  "/actuator": { "target": "http://localhost:8095" }
+}

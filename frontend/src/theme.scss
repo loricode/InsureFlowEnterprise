@@ -1,0 +1,11 @@
+// Angular Material: los colores de los componentes. Tailwind (styles.css) solo se ocupa de la disposición.
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: dark;
+  @include mat.theme((
+    color: (primary: mat.$violet-palette, tertiary: mat.$cyan-palette),
+    typography: 'Segoe UI, Roboto, sans-serif',
+    density: 0,
+  ));
+}
